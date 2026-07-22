@@ -5,8 +5,10 @@ const { Logger } = require('telegram/extensions');
 const path = require('path');
 const fs = require('fs');
 
-const { SERVICES, SERVICES_MESSAGE } = require('./utils/constants.js');
+const { SERVICES, SERVICES_MESSAGE, getTokenMessage } = require('./utils/constants.js');
 const { banUser, unbanUser, isBanned } = require('./services/banned');
+const { crearTokenAutocompletado } = require('./services/query');
+const TOKEN_COMMAND_REGEX = /^\/token(?:\s+(\d+))?$/i;
 
 const apiId = Number(process.env.TELEGRAM_API_ID);
 const apiHash = process.env.TELEGRAM_API_HASH;
@@ -207,6 +209,26 @@ async function onOutgoingMessage(event) {
 
     if (normalizedText === '/on') {
       unbanUser(chatId);
+      return;
+    }
+
+    const tokenMatch = normalizedText.match(TOKEN_COMMAND_REGEX);
+    if (tokenMatch) {
+      const days = tokenMatch[1] ? parseInt(tokenMatch[1], 10) : 7;
+      const resp = await crearTokenAutocompletado(days);
+
+      const inputChat = event.inputChat || (await event.getInputChat());
+      if (!inputChat) return;
+
+      if (!resp.ok) {
+        await clientInstance.sendMessage(inputChat, { message: resp.message });
+        return;
+      }
+
+      await sendNormalizedResponse(clientInstance, inputChat, [
+        { image: 'auto.png', text: getTokenMessage(days) },
+        { text: `\`${resp.data.token}\`` },
+      ]);
       return;
     }
   } catch (error) {

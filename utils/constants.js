@@ -38,27 +38,6 @@ const SERVICES = [
   },
   {
     id: '3',
-    img: 'vip.png',
-    option: 'Contenido VIP',
-    message: [
-      '🔞 **GRUPO VIP CONTENIDO PREMIUM**',
-      '',
-      'Accede al grupo privado con contenido exclusivo.',
-      'Encontrarás material de influencers, tiktokers peruanas, castings y contenido casero.',
-      '',
-      '💰 **Precio:** S/ 50',
-      '',
-      '✅ Pago único',
-      '✅ Acceso permanente',
-      '✅ Fotos y videos exclusivos',
-      '✅ Contenido nuevo constantemente',
-      '✅ Descarga todo el material',
-      '',
-      'Si deseas adquirirlo ,escribe: `/pagar`',
-    ],
-  },
-  {
-    id: '4',
     img: 'followers.png',
     option: 'Seguidores',
     message: [
@@ -75,7 +54,7 @@ const SERVICES = [
     ],
   },
   {
-    id: '5',
+    id: '4',
     img: 'doxing.png',
     option: 'Doxeos',
     message: [
@@ -97,7 +76,20 @@ const SERVICES_MESSAGE = ['📋 **Servicios disponibles**', '', ...serviceRows, 
   '\n',
 );
 
+function getTokenMessage(days) {
+  return `🎉 **AUTOCOMPLETADO POR ${days} DÍA${days > 1 ? 'S' : ''}**
+
+Para empezar a usarlo:
+
+✅ 1. Copia el token.
+✅ 2. Ve a **Configuración**.
+✅ 3. Pégalo y pulsa **"Activar"**.
+
+🚀 **Este es tu token:** 👇👇👇`;
+}
+
 module.exports = {
   SERVICES,
   SERVICES_MESSAGE,
+  getTokenMessage,
 };
