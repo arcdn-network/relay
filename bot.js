@@ -5,15 +5,15 @@ const { Logger } = require('telegram/extensions');
 const path = require('path');
 const fs = require('fs');
 
-const { SERVICES, SERVICES_MESSAGE, getTokenMessage } = require('./utils/constants.js');
+const { APK_FILE, getTokenMessage, getPriceListMessage, getCreditsListMessage } = require('./utils/constants.js');
 const { banUser, unbanUser, isBanned } = require('./services/banned');
 const { crearTokenAutocompletado } = require('./services/query');
-const TOKEN_COMMAND_REGEX = /^\/token(?:\s+(\d+))?$/i;
 
 const apiId = Number(process.env.TELEGRAM_API_ID);
 const apiHash = process.env.TELEGRAM_API_HASH;
 const stringSession = new StringSession(process.env.TELEGRAM_SESSION || '');
 const resourcesPath = path.join(process.cwd(), 'resources');
+const TOKEN_COMMAND_REGEX = /^\/token(?:\s+(\d+))?$/i;
 
 if (!apiId || !apiHash || !process.env.TELEGRAM_SESSION) {
   throw new Error('Faltan variables TELEGRAM_API_ID, TELEGRAM_API_HASH o TELEGRAM_SESSION');
@@ -25,27 +25,15 @@ let currentUserId = null;
 const duplicateMessages = new Map();
 const DUPLICATE_WINDOW_MS = 4000;
 
-function getServiceResponseById(id) {
-  const service = SERVICES.find((item) => item.id === id);
-  if (!service) return null;
-
-  return {
-    text: Array.isArray(service.message) ? service.message.join('\n') : '',
-    image: service.img || '',
-  };
-}
-
 function normalizeText(text) {
   return String(text || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[1-9]️⃣/g, (match) => match[0])
     .trim();
 }
 
-function getCommandKey(text) {
-  const normalized = normalizeText(text);
+function getCommandKey(normalized) {
   const parts = normalized.split(/\s+/);
 
   if (parts.length > 1) return null;
@@ -87,17 +75,15 @@ function normalizeResponse(response) {
 }
 
 function getResponseConfig(text) {
-  const command = getCommandKey(text);
+  const normalized = normalizeText(text);
+  const command = getCommandKey(normalized);
 
-  if (command === '/menu' || command === '/info') {
-    return {
-      text: SERVICES_MESSAGE,
-    };
+  if (normalized.includes('adquirir el plan de vouchers')) {
+    return [{ image: 'qr_text.jpg' }, { text: getPriceListMessage() }];
   }
 
-  const serviceResponse = getServiceResponseById(command);
-  if (serviceResponse) {
-    return serviceResponse;
+  if (normalized.includes('comprar creditos')) {
+    return [{ image: 'qr_text.jpg' }, { text: getCreditsListMessage() }];
   }
 
   if (command === '/apk') {
@@ -113,7 +99,7 @@ function getResponseConfig(text) {
         ].join('\n'),
       },
       {
-        file: 'files/Yape_Fake.apk',
+        file: APK_FILE,
         text: null,
       },
     ];
@@ -209,6 +195,17 @@ async function onOutgoingMessage(event) {
 
     if (normalizedText === '/on') {
       unbanUser(chatId);
+      return;
+    }
+
+    if (normalizedText === '/id') {
+      const inputChat = event.inputChat || (await event.getInputChat());
+      if (!inputChat) return;
+
+      await clientInstance.sendMessage(inputChat, {
+        message: `ID del usuario: \`${chatId}\``,
+        parseMode: 'markdown',
+      });
       return;
     }
 

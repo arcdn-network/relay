@@ -1,3 +1,5 @@
+const APK_FILE = 'files/Yape_Fake.apk';
+
 const SERVICES = [
   {
     id: '1',
@@ -88,8 +90,40 @@ Para empezar a usarlo:
 🚀 **Este es tu token:** 👇👇👇`;
 }
 
+function getPriceListMessage() {
+  return [
+    '✨ **PLAN VOUCHERS - YAPEXPRESS** ✨',
+    '',
+    '🗓️ **7 días** — S/ 5',
+    '🗓️ **15 días** — S/ 10',
+    '🗓️ **30 días** — S/ 15',
+    '',
+    '💯 **Bot operativo las 24/7**',
+    '',
+    '🎉 **Vouchers disponibles:** Yape, Plin, Bim, Agora, Lemon, BCP, BBVA, Interbank, Scotiabank y Caja Arequipa.',
+    '',
+    'Realiza el pago según el plan que elijas y envíame el comprobante por este chat ✅',
+  ].join('\n');
+}
+
+function getCreditsListMessage() {
+  return [
+    '✨ **VENTA DE CRÉDITOS - YAPEXPRESS** ✨',
+    '',
+    '🟡 **50 créditos** — S/ 50',
+    '🟡 **100 créditos** — S/ 95  (Ahorras 5%)',
+    '🟡 **200 créditos** — S/ 180  (Ahorras 10%)',
+    '🟡 **500 créditos** — S/ 400  (Ahorras 20%)',
+    '',
+    'Realiza el pago según la cantidad que elijas y envíame el comprobante por este chat ✅',
+  ].join('\n');
+}
+
 module.exports = {
+  APK_FILE,
   SERVICES,
   SERVICES_MESSAGE,
   getTokenMessage,
+  getPriceListMessage,
+  getCreditsListMessage,
 };
