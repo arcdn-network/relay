@@ -206,6 +206,8 @@ async function onOutgoingMessage(event) {
         message: `ID del usuario: \`${chatId}\``,
         parseMode: 'markdown',
       });
+
+      await message.delete({ revoke: true });
       return;
     }
 

@@ -100,7 +100,7 @@ function getPriceListMessage() {
     '',
     '💯 **Bot operativo las 24/7**',
     '',
-    '🎉 **Vouchers disponibles:** Yape, Plin, Bim, Agora, Lemon, BCP, BBVA, Interbank, Scotiabank y Caja Arequipa.',
+    '🎉 **Vouchers disponibles:** Yape, Plin, Bim, Sip, Agora, Lemon, Prexpe, BCP, BBVA, Interbank, Scotiabank, Ripley, Falabella y Caja Arequipa.',
     '',
     'Realiza el pago según el plan que elijas y envíame el comprobante por este chat ✅',
   ].join('\n');
