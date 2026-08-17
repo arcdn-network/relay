@@ -6,10 +6,10 @@ const SERVICES = [
     img: 'yape.png',
     option: 'Yape Fake',
     message: [
-      '🚀 **YAPE FAKE - 2026**',
+      '🚀 **YAPE FAKE ACTUALIZADO 2026**',
       '',
       'Activa tu licencia de forma segura aquí.',
-      '💰 **Precio:** S/ 40',
+      '💰 **Precio:** S/ 50',
       '',
       '✅ **Pago único**',
       '✅ **Acceso permanente**',
@@ -73,11 +73,6 @@ const SERVICES = [
   },
 ];
 
-const serviceRows = SERVICES.map((service) => `**${service.id}** = ${service.option}`);
-const SERVICES_MESSAGE = ['📋 **Servicios disponibles**', '', ...serviceRows, '', '✍️ Escribe un **número**'].join(
-  '\n',
-);
-
 function getTokenMessage(days) {
   return `🎉 **AUTOCOMPLETADO POR ${days} DÍA${days > 1 ? 'S' : ''}**
 
@@ -122,7 +117,6 @@ function getCreditsListMessage() {
 module.exports = {
   APK_FILE,
   SERVICES,
-  SERVICES_MESSAGE,
   getTokenMessage,
   getPriceListMessage,
   getCreditsListMessage,

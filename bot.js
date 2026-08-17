@@ -1,11 +1,18 @@
 const { TelegramClient } = require('telegram');
 const { StringSession } = require('telegram/sessions');
-const { NewMessage } = require('telegram/events');
+const { NewMessage, NewCallbackQuery } = require('telegram/events');
+const { Button } = require('telegram/tl/custom/button');
 const { Logger } = require('telegram/extensions');
 const path = require('path');
 const fs = require('fs');
 
-const { APK_FILE, getTokenMessage, getPriceListMessage, getCreditsListMessage } = require('./utils/constants.js');
+const {
+  APK_FILE,
+  getTokenMessage,
+  getPriceListMessage,
+  getCreditsListMessage,
+  SERVICES,
+} = require('./utils/constants.js');
 const { banUser, unbanUser, isBanned } = require('./services/banned');
 const { crearTokenAutocompletado } = require('./services/query');
 
@@ -35,9 +42,7 @@ function normalizeText(text) {
 
 function getCommandKey(normalized) {
   const parts = normalized.split(/\s+/);
-
   if (parts.length > 1) return null;
-
   return parts[0];
 }
 
@@ -52,25 +57,23 @@ function shouldBlockDuplicate(senderId, text) {
     return true;
   }
 
-  duplicateMessages.set(senderId, {
-    text: normalized,
-    at: now,
-  });
-
+  duplicateMessages.set(senderId, { text: normalized, at: now });
   return false;
+}
+
+function cleanupDuplicateMessages() {
+  const now = Date.now();
+  for (const [senderId, value] of duplicateMessages.entries()) {
+    if (now - value.at > DUPLICATE_WINDOW_MS * 3) {
+      duplicateMessages.delete(senderId);
+    }
+  }
 }
 
 function normalizeResponse(response) {
   if (!response) return [];
-
-  if (typeof response === 'string') {
-    return [{ text: response }];
-  }
-
-  if (Array.isArray(response)) {
-    return response;
-  }
-
+  if (typeof response === 'string') return [{ text: response }];
+  if (Array.isArray(response)) return response;
   return [response];
 }
 
@@ -86,41 +89,32 @@ function getResponseConfig(text) {
     return [{ image: 'qr_text.jpg' }, { text: getCreditsListMessage() }];
   }
 
+  if (command === '/info') {
+    const service = SERVICES[0];
+    return [{ image: service.img, text: service.message.join('\n') }];
+  }
+
   if (command === '/apk') {
     return [
       {
-        text: [
-          '📦 Aquí tienes la aplicación.',
-          '',
-          'Instálala en tu dispositivo 📲',
-          'Luego crea tu cuenta ✍️ dentro de la app.',
-          '',
-          'Cuando termines, envíame el correo con el que te registraste para activar tu licencia ✅',
-        ].join('\n'),
-      },
-      {
         file: APK_FILE,
-        text: null,
+        text: [
+          '📱 **DESCARGA DE APK - ANDROID**',
+          '',
+          'Aquí puedes descargar la aplicación.',
+          '',
+          '⚠️ ¿Sale una advertencia al instalar?',
+          'Click "Más detalles" → "Instalar de todas formas" ✅',
+        ].join('\n'),
       },
     ];
   }
 
-  if (command === '/pagar') {
+  if (command === '/pagar' || command === '/qr') {
     return [
       {
-        image: 'qr.png',
-        text: [
-          '**DATOS DE PAGO**',
-          '👤 **Titular:** Lguss',
-          '',
-          '**INSTRUCCIONES DE PAGO**',
-          '1️⃣ Abre **Yape** o tu banca móvil',
-          '2️⃣ Escanea o sube la imagen del QR',
-          '3️⃣ Realiza el pago correspondiente',
-          '4️⃣ Envía el **comprobante de pago** por este chat',
-          '',
-          '⏳ Una vez verificado el pago, procesaré tu solicitud.',
-        ].join('\n'),
+        image: 'qr_text.jpg',
+        text: [],
       },
     ];
   }
@@ -130,6 +124,10 @@ function getResponseConfig(text) {
 
 function resolveResourcePath(filePath) {
   return path.isAbsolute(filePath) ? filePath : path.join(resourcesPath, filePath);
+}
+
+async function getInputChat(event) {
+  return event.inputChat || (await event.getInputChat());
 }
 
 async function sendNormalizedResponse(client, inputChat, response) {
@@ -157,22 +155,89 @@ async function sendNormalizedResponse(client, inputChat, response) {
     }
 
     if (text) {
-      await client.sendMessage(inputChat, {
-        message: text,
-        parseMode: 'markdown',
-      });
+      await client.sendMessage(inputChat, { message: text, parseMode: 'markdown' });
     }
   }
 }
 
-function cleanupDuplicateMessages() {
-  const now = Date.now();
+// Envía la respuesta configurada para el mensaje
+async function dispatchContentCommand(event, message, { deleteAfter = false } = {}) {
+  const response = getResponseConfig(message.message);
+  if (!response) return false;
 
-  for (const [senderId, value] of duplicateMessages.entries()) {
-    if (now - value.at > DUPLICATE_WINDOW_MS * 3) {
-      duplicateMessages.delete(senderId);
-    }
+  const inputChat = await getInputChat(event);
+  if (!inputChat) return false;
+
+  await sendNormalizedResponse(clientInstance, inputChat, response);
+
+  if (deleteAfter) {
+    await message.delete({ revoke: true });
   }
+
+  return true;
+}
+
+// ── Comandos exclusivos del dueño
+const OWNER_COMMANDS = [
+  {
+    match: (n) => n === '/off',
+    deleteMessage: true,
+    handle: async ({ chatId }) => banUser(chatId),
+  },
+  {
+    match: (n) => n === '/on',
+    deleteMessage: true,
+    handle: async ({ chatId }) => unbanUser(chatId),
+  },
+  {
+    match: (n) => n === '/id',
+    deleteMessage: true,
+    handle: async ({ client, event, chatId }) => {
+      const inputChat = await getInputChat(event);
+      if (!inputChat) return;
+
+      await client.sendMessage(inputChat, {
+        message: `ID del usuario: \`${chatId}\``,
+        parseMode: 'markdown',
+      });
+    },
+  },
+  {
+    match: (n) => TOKEN_COMMAND_REGEX.test(n),
+    deleteMessage: false,
+    handle: async ({ client, event, normalized }) => {
+      const tokenMatch = normalized.match(TOKEN_COMMAND_REGEX);
+      const days = tokenMatch[1] ? parseInt(tokenMatch[1], 10) : 7;
+      const resp = await crearTokenAutocompletado(days);
+
+      const inputChat = await getInputChat(event);
+      if (!inputChat) return;
+
+      if (!resp.ok) {
+        await client.sendMessage(inputChat, { message: resp.message });
+        return;
+      }
+
+      await sendNormalizedResponse(client, inputChat, [
+        { image: 'auto.png', text: getTokenMessage(days) },
+        { text: `\`${resp.data.token}\`` },
+      ]);
+    },
+  },
+];
+
+async function handleOwnerCommand(event, message, chatId) {
+  const normalized = normalizeText(message.message);
+  const command = OWNER_COMMANDS.find((cmd) => cmd.match(normalized));
+  if (!command) return false;
+
+  await command.handle({ client: clientInstance, event, chatId, normalized });
+
+  if (command.deleteMessage) {
+    await message.delete({ revoke: true });
+  }
+
+  return true;
 }
 
 async function onOutgoingMessage(event) {
@@ -186,50 +251,9 @@ async function onOutgoingMessage(event) {
     const chatId = message?.peerId?.userId ? Number(message.peerId.userId) : null;
     if (!chatId) return;
 
-    const normalizedText = normalizeText(message.message);
+    if (await handleOwnerCommand(event, message, chatId)) return;
 
-    if (normalizedText === '/off') {
-      banUser(chatId);
-      return;
-    }
-
-    if (normalizedText === '/on') {
-      unbanUser(chatId);
-      return;
-    }
-
-    if (normalizedText === '/id') {
-      const inputChat = event.inputChat || (await event.getInputChat());
-      if (!inputChat) return;
-
-      await clientInstance.sendMessage(inputChat, {
-        message: `ID del usuario: \`${chatId}\``,
-        parseMode: 'markdown',
-      });
-
-      await message.delete({ revoke: true });
-      return;
-    }
-
-    const tokenMatch = normalizedText.match(TOKEN_COMMAND_REGEX);
-    if (tokenMatch) {
-      const days = tokenMatch[1] ? parseInt(tokenMatch[1], 10) : 7;
-      const resp = await crearTokenAutocompletado(days);
-
-      const inputChat = event.inputChat || (await event.getInputChat());
-      if (!inputChat) return;
-
-      if (!resp.ok) {
-        await clientInstance.sendMessage(inputChat, { message: resp.message });
-        return;
-      }
-
-      await sendNormalizedResponse(clientInstance, inputChat, [
-        { image: 'auto.png', text: getTokenMessage(days) },
-        { text: `\`${resp.data.token}\`` },
-      ]);
-      return;
-    }
+    await dispatchContentCommand(event, message, { deleteAfter: true });
   } catch (error) {
     console.error('[TELEGRAM] Error en handler saliente:', error);
   }
@@ -253,14 +277,8 @@ async function onNewMessage(event) {
     // ── Flujo normal ──
     if (shouldBlockDuplicate(senderId, message.message)) return;
 
-    const response = getResponseConfig(message.message);
-    if (!response) return;
-
-    const inputChat = event.inputChat || (await event.getInputChat());
-    if (!inputChat) return;
-
-    await sendNormalizedResponse(clientInstance, inputChat, response);
-    cleanupDuplicateMessages();
+    const sent = await dispatchContentCommand(event, message, { deleteAfter: false });
+    if (sent) cleanupDuplicateMessages();
   } catch (error) {
     console.error('[TELEGRAM] Error en handler:', error);
   }
@@ -270,8 +288,17 @@ async function startTelegramBot() {
   if (clientInstance) return clientInstance;
 
   const client = new TelegramClient(stringSession, apiId, apiHash, {
-    connectionRetries: 5,
+    connectionRetries: Infinity,
+    retryDelay: 2000,
+    autoReconnect: true,
+    timeout: 15,
+    requestRetries: 5,
+    floodSleepThreshold: 60,
     baseLogger: new Logger('error'),
+  });
+
+  process.on('unhandledRejection', (reason) => {
+    console.error('[TELEGRAM] Unhandled rejection:', reason);
   });
 
   await client.connect();
