@@ -85,6 +85,17 @@ Para empezar a usarlo:
 🚀 **Este es tu token:** 👇👇👇`;
 }
 
+function getPriceApp() {
+  return [
+    '🚀 **YAPE FAKE APP - ANDROID/IPHONE** 🚀',
+    '',
+    '🗓️ **Pago único** — S/ 50 💰',
+    '',
+    '📲 Realiza el pago y envíame el comprobante por este chat ✅',
+    '⚡ Activación rápida y soporte incluido ⚡',
+  ].join('\n');
+}
+
 function getPriceListMessage() {
   return [
     '✨ **PLAN VOUCHERS - YAPEXPRESS** ✨',
@@ -118,6 +129,7 @@ module.exports = {
   APK_FILE,
   SERVICES,
   getTokenMessage,
+  getPriceApp,
   getPriceListMessage,
   getCreditsListMessage,
 };

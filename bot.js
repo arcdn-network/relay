@@ -9,6 +9,7 @@ const fs = require('fs');
 const {
   APK_FILE,
   getTokenMessage,
+  getPriceApp,
   getPriceListMessage,
   getCreditsListMessage,
   SERVICES,
@@ -80,6 +81,10 @@ function normalizeResponse(response) {
 function getResponseConfig(text) {
   const normalized = normalizeText(text);
   const command = getCommandKey(normalized);
+
+  if (normalized.includes('informacion de la aplicacion yape')) {
+    return [{ image: 'qr_text.jpg' }, { text: getPriceApp() }];
+  }
 
   if (normalized.includes('adquirir el plan de vouchers')) {
     return [{ image: 'qr_text.jpg' }, { text: getPriceListMessage() }];
