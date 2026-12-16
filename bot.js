@@ -10,6 +10,7 @@ const {
   APK_FILE,
   getTokenMessage,
   getPriceApp,
+  getRechargeText,
   getPriceListMessage,
   getCreditsListMessage,
   SERVICES,
@@ -22,6 +23,8 @@ const apiHash = process.env.TELEGRAM_API_HASH;
 const stringSession = new StringSession(process.env.TELEGRAM_SESSION || '');
 const resourcesPath = path.join(process.cwd(), 'resources');
 const TOKEN_COMMAND_REGEX = /^\/token(?:\s+(\d+))?$/i;
+const SIGNAL_RECHARGE_REGEX =
+  /^hola,\s*quiero recargar\s+([1-9]\d{0,8})\s+creditos en signal por s\/\s*((?:[1-9]\d{0,7}|0)(?:[.,]\d{1,2})?)\.?$/;
 
 if (!apiId || !apiHash || !process.env.TELEGRAM_SESSION) {
   throw new Error('Faltan variables TELEGRAM_API_ID, TELEGRAM_API_HASH o TELEGRAM_SESSION');
@@ -81,6 +84,12 @@ function normalizeResponse(response) {
 function getResponseConfig(text) {
   const normalized = normalizeText(text);
   const command = getCommandKey(normalized);
+
+  const recharge = SIGNAL_RECHARGE_REGEX.exec(normalized);
+  if (recharge && Number(recharge[2].replace(',', '.')) > 0) {
+    const [, credits, amount] = recharge;
+    return [{ image: 'qr_text.jpg' }, { text: getRechargeText(credits, amount) }];
+  }
 
   if (normalized.includes('informacion de la aplicacion yape')) {
     return [{ image: 'qr_text.jpg' }, { text: getPriceApp() }];
@@ -272,7 +281,7 @@ async function onNewMessage(event) {
     const message = event.message;
     if (!message.message) return;
 
-    const senderId = message?.fromId?.userId ? Number(message.fromId.userId) : null;
+    const senderId = Number(message.senderId ?? message.fromId?.userId ?? message.peerId?.userId);
     if (!senderId) return;
     if (currentUserId && senderId === currentUserId) return;
 

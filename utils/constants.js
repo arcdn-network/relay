@@ -85,6 +85,16 @@ Para empezar a usarlo:
 🚀 **Este es tu token:** 👇👇👇`;
 }
 
+function getRechargeText(credits, amount) {
+  return [
+    `⚡ **Recarga — ${credits} créditos**`,
+    `🗓️ **Total pagar** — S/ ${amount.replace(',', '.')} 💰`,
+    '',
+    '📲 Escanea el QR, realiza el pago y envíame el comprobante por este chat ✅',
+    '⚡ Activación rápida y soporte incluido ⚡',
+  ].join('\n');
+}
+
 function getPriceApp() {
   return [
     '🚀 **YAPE FAKE APP - ANDROID/IPHONE** 🚀',
@@ -129,6 +139,7 @@ module.exports = {
   APK_FILE,
   SERVICES,
   getTokenMessage,
+  getRechargeText,
   getPriceApp,
   getPriceListMessage,
   getCreditsListMessage,
