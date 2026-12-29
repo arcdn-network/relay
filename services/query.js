@@ -1,54 +1,23 @@
 const axios = require('axios');
 
-const api = axios.create({
-  baseURL: 'https://server-yape.vercel.app/api',
-  headers: { 'x-api-key': 'MELEYS' },
+const integrationAPI = axios.create({
+  baseURL: 'https://server-yape.vercel.app/api/integration',
   timeout: 5000,
 });
 
-async function buscarPagoPorOperacion(cip) {
-  try {
-    const { data } = await api.get(`/query/payment/${cip}`);
-
-    return { ok: true, data, message: '' };
-  } catch (error) {
-    if (error.response?.status === 404) {
-      return { ok: false, data: null, message: `No se encontró ningún pago con el código ${cip}` };
-    }
-
-    console.error('[API] buscarPagoPorOperacion:', error.response?.data || error.message);
-
-    return { ok: false, data: null, message: 'No se pudo consultar la información del pago.' };
+integrationAPI.interceptors.request.use((config) => {
+  const token = process.env.YPFK_INTEGRATION_TOKEN?.trim();
+  if (!token) {
+    throw new Error('Falta configurar YPFK_INTEGRATION_TOKEN.');
   }
-}
 
-async function buscarCodigoRegistroPorEmail(email) {
-  try {
-    const { data } = await api.get('/query/register', { params: { email } });
-
-    if (!data?.code) {
-      return { ok: false, data: null, message: 'Esta cuenta ya fue activada.' };
-    }
-
-    return { ok: true, data, message: '' };
-  } catch (error) {
-    if (error.response?.status === 404) {
-      return { ok: false, data: null, message: 'No encontramos un código de activación para este correo.' };
-    }
-
-    console.error('[API] buscarCodigoRegistroPorEmail:', error.response?.data || error.message);
-
-    return {
-      ok: false,
-      data: null,
-      message: 'No se pudo consultar el código de activación.',
-    };
-  }
-}
+  config.headers.set('Authorization', 'Bearer ' + token);
+  return config;
+});
 
 async function crearTokenAutocompletado(days) {
   try {
-    const { data } = await api.post('/xpress/create_token', { days });
+    const { data } = await integrationAPI.post('/autocomplete/tokens', { days });
 
     if (!data?.status) {
       return { ok: false, data: null, message: data?.msg || 'No se pudo generar el token.' };
@@ -57,13 +26,10 @@ async function crearTokenAutocompletado(days) {
     return { ok: true, data, message: '' };
   } catch (error) {
     console.error('[API] crearTokenAutocompletado:', error.response?.data || error.message);
-
     return { ok: false, data: null, message: 'No se pudo generar el token.' };
   }
 }
 
 module.exports = {
-  buscarPagoPorOperacion,
-  buscarCodigoRegistroPorEmail,
   crearTokenAutocompletado,
 };
