@@ -30,6 +30,13 @@ async function crearTokenAutocompletado(days) {
   }
 }
 
+async function crearEnlaceVouchers(telegramId, days) {
+  const url = new URL('../xpress/voucher-links', integrationAPI.defaults.baseURL + '/');
+  const { data } = await integrationAPI.post(url.href, { telegramId, days });
+  return data.code;
+}
+
 module.exports = {
+  crearEnlaceVouchers,
   crearTokenAutocompletado,
 };

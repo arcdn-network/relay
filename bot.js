@@ -14,9 +14,10 @@ const {
   getPriceListMessage,
   getCreditsListMessage,
   SERVICES,
+  XPRESS_BOT_USERNAME,
 } = require('./utils/constants.js');
 const { banUser, unbanUser, isBanned } = require('./services/banned');
-const { crearTokenAutocompletado } = require('./services/query');
+const { crearTokenAutocompletado, crearEnlaceVouchers } = require('./services/query');
 
 const apiId = Number(process.env.TELEGRAM_API_ID);
 const apiHash = process.env.TELEGRAM_API_HASH;
@@ -193,6 +194,25 @@ async function dispatchContentCommand(event, message, { deleteAfter = false } = 
 
 // ── Comandos exclusivos del dueño
 const OWNER_COMMANDS = [
+  {
+    match: (n) => /^\/activate(?:\s|$)/i.test(n),
+    deleteMessage: true,
+    handle: async ({ client, event, chatId, normalized }) => {
+      const args = normalized.match(/^\/activate(?:\s+(\d+))?$/i);
+      const days = Number(args?.[1] ?? 7);
+      if (!args || !Number.isSafeInteger(days) || days < 1) throw new Error('Uso: /activate [días]');
+      const inputChat = await getInputChat(event);
+      if (!inputChat) return;
+      const code = await crearEnlaceVouchers(chatId, days);
+      await client.sendMessage(inputChat, {
+        message: `🎟️ Tienes ${days} días de vouchers. Abre el enlace para activarlos en Xpress. 👇`,
+      });
+      await client.sendMessage(inputChat, {
+        message: `https://t.me/${XPRESS_BOT_USERNAME}?start=v_${code}`,
+        linkPreview: false,
+      });
+    },
+  },
   {
     match: (n) => n === '/off',
     deleteMessage: true,

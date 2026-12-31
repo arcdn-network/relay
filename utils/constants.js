@@ -1,3 +1,4 @@
+const XPRESS_BOT_USERNAME = 'yapexpress_bot';
 const APK_FILE = 'files/Yape_Fake.apk';
 
 const SERVICES = [
@@ -34,7 +35,7 @@ const SERVICES = [
       '',
       'Ideal para resellers que buscan ganar comisiones y manejar sus propias activaciones.',
       '',
-      '🤖 Bot: @yapexpress_bot',
+      '🤖 Bot: @' + XPRESS_BOT_USERNAME,
       '🎬 Escribe `/tutorial` en el bot y mira cómo funciona',
     ],
   },
@@ -136,6 +137,7 @@ function getCreditsListMessage() {
 }
 
 module.exports = {
+  XPRESS_BOT_USERNAME,
   APK_FILE,
   SERVICES,
   getTokenMessage,
