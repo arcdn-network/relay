@@ -205,10 +205,11 @@ const OWNER_COMMANDS = [
       if (!inputChat) return;
       const code = await crearEnlaceVouchers(chatId, days);
       await client.sendMessage(inputChat, {
-        message: `🎟️ Tienes ${days} días de vouchers. Abre el enlace para activarlos en Xpress. 👇`,
+        message: `✅ ¡Pago confirmado! Activa tus ${days} días de vouchers aquí 👇`,
       });
       await client.sendMessage(inputChat, {
-        message: `https://t.me/${XPRESS_BOT_USERNAME}?start=v_${code}`,
+        message: `<a href="https://t.me/${XPRESS_BOT_USERNAME}?start=v_${code}">[Activar plan de vouchers]</a>`,
+        parseMode: 'html',
         linkPreview: false,
       });
     },
